@@ -4,7 +4,7 @@
   const isExperiencesPage = (typeof currPath !== 'undefined') && currPath === '/experiences';
 %>
 
-<nav class="navbar navbar-expand-lg bg-body-light border-bottom sticky-top navbar-airbnb <%= isHomePage ? 'navbar-expanded' : 'navbar-no-search' %>">
+<nav class="navbar navbar-expand-lg bg-body-light border-bottom navbar-airbnb <%= isHomePage ? 'navbar-fixed-home navbar-expanded' : 'sticky-top navbar-no-search' %>">
   <div class="container-fluid header-container d-flex flex-column">
 
     <!-- Top Row -->
@@ -274,6 +274,10 @@
 </nav>
 
 <% if (isHomePage) { %>
+  <div class="navbar-home-spacer"></div>
+<% } %>
+
+<% if (isHomePage) { %>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
     const navbar = document.querySelector(".navbar-airbnb");
@@ -283,20 +287,33 @@
     const dividers = document.querySelectorAll(".search-divider");
     const compactSearch = document.querySelector(".navbar-compact-search");
 
-    // 1. Scroll Handler
-    window.addEventListener("scroll", () => {
-      if (window.scrollY > 20) {
-        if (!navbar.classList.contains("navbar-overlay-active")) {
+    // 1. Scroll Handler (with hysteresis + rAF to prevent layout fluctuation)
+    let isTicking = false;
+    function updateNavbarOnScroll() {
+      const y = window.scrollY;
+      if (y > 50) {
+        if (!navbar.classList.contains("navbar-overlay-active") && !navbar.classList.contains("navbar-collapsed")) {
           navbar.classList.remove("navbar-expanded");
           navbar.classList.add("navbar-collapsed");
           closeAllPopups();
         }
-      } else {
-        navbar.classList.remove("navbar-collapsed");
-        navbar.classList.add("navbar-expanded");
-        navbar.classList.remove("navbar-overlay-active");
+      } else if (y < 10) {
+        if (!navbar.classList.contains("navbar-expanded")) {
+          navbar.classList.remove("navbar-collapsed");
+          navbar.classList.add("navbar-expanded");
+          navbar.classList.remove("navbar-overlay-active");
+        }
       }
-    });
+      isTicking = false;
+    }
+
+    updateNavbarOnScroll();
+    window.addEventListener("scroll", () => {
+      if (!isTicking) {
+        window.requestAnimationFrame(updateNavbarOnScroll);
+        isTicking = true;
+      }
+    }, { passive: true });
 
     // 2. Compact Search Click to expand back
     if (compactSearch) {
